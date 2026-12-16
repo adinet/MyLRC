@@ -18,6 +18,32 @@ test('Cloudflare Pages Functions adapter forwards to the unified handler', async
   assert.equal(notFound.status, 404);
 });
 
+test('Cloudflare Workers static-assets adapter routes /api to handler and assets to ASSETS', async () => {
+  const mod = await import(pathToFileURL(path.join(ROOT, 'src', 'worker.js')).href);
+  assert.equal(typeof mod.default.fetch, 'function');
+  const env = {
+    ASSETS: {
+      fetch: async (request) => new Response(`asset:${new URL(request.url).pathname}`, { status: 200 }),
+    },
+  };
+
+  const health = await mod.default.fetch(new Request('https://lrc.example.workers.dev/api/health'), env);
+  assert.equal(health.status, 200);
+  const data = await health.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.service, 'lrcservice');
+
+  const notFound = await mod.default.fetch(new Request('https://lrc.example.workers.dev/api/nope'), env);
+  assert.equal(notFound.status, 404);
+
+  const staticAsset = await mod.default.fetch(new Request('https://lrc.example.workers.dev/'), env);
+  assert.equal(await staticAsset.text(), 'asset:/');
+
+  // 没有 ASSETS 绑定时非 API 请求返回 404，而不是抛错
+  const noAssets = await mod.default.fetch(new Request('https://lrc.example.workers.dev/'), {});
+  assert.equal(noAssets.status, 404);
+});
+
 test('Vercel adapter converts Node request/response and handles trailing slash rewrite target', async () => {
   const mod = await import(pathToFileURL(path.join(ROOT, 'api', 'search.js')).href);
   assert.equal(typeof mod.default, 'function');

@@ -117,7 +117,7 @@ QQ：    qq:<songmid>，如 qq:0042QMDR1VzSsx
 ```bash
 cd LRCService
 npm start          # http://127.0.0.1:8787 ，Web 搜索页即根路径
-npm test           # 61 个单元/集成测试（全部使用 mock 上游，不联网）
+npm test           # 62 个单元/集成测试（全部使用 mock 上游，不联网）
 npm run live       # 联网冒烟测试：真实访问优先源、千千兜底全链路
 ```
 
@@ -167,19 +167,20 @@ node src/cli.js "D:\Music" -r --base-url https://your-lrc.pages.dev
 
 ## 部署
 
-### Cloudflare Pages
+### Cloudflare Workers（Git 集成 / `wrangler deploy`）
 
-仓库已包含 `wrangler.toml`、`functions/api/[[path]].js` 与 `public/index.html`。
+仓库的 `wrangler.toml` 已按 Workers + 静态资源配置：`main = "src/worker.js"`，`[assets] directory = "./public"`，且 `/api` 与 `/api/*` 优先交给 Worker 处理。
 
 ```bash
-npx wrangler pages deploy
-# 或浏览器登录后：npx wrangler login && npx wrangler pages deploy
+npx wrangler login
+npx wrangler deploy
 ```
 
-- `functions/api/[[path]].js` 承接 `/api` 及 `/api/*`（包括 `/api/search/` 和 `/api/search`）；`public/` 作为静态资源目录。
-- 若通过 Git 集成创建 Pages 项目：构建命令留空，构建输出目录填 `public`，函数目录保持默认 `functions`。
+- Cloudflare 控制台 Git 集成的默认部署命令 `npx wrangler deploy` 可直接使用，不需要填写构建命令/输出目录。
+- `src/worker.js` 对 `/api`、`/api/*` 统一交给 `src/app.js`；其它路径由 `ASSETS` 绑定返回 `public/` 静态文件。
 - 核心代码只用 Web 标准 API（`fetch` / `TextDecoder` / `AbortController` / `atob`），不需要 `nodejs_compat` 标记。
 - 若 `Headers.getSetCookie` 不可用，Cookie 解析会自动回退到合并头拆分。
+- `functions/api/[[path]].js` 仍保留，供 Cloudflare Pages Functions 方式部署时复用同一 Handler（Pages 方式需在项目设置中把部署命令改为 `npx wrangler pages deploy`，或改用 Classic Pages Git 集成）。
 
 ### Vercel
 
@@ -205,7 +206,7 @@ LRCService/
 ├─ src/
 │  ├─ server.js                 # 本地/自托管 Node HTTP 服务（静态页 + API）
 │  ├─ app.js                    # 运行时无关的 Web Request → Response 路由
-│  ├─ worker.js                 # Serverless 统一入口
+│  ├─ worker.js                 # Cloudflare Workers 入口（/api 处理 + ASSETS 静态资源）
 │  ├─ cli.js                    # 批量扫描下载 .lrc 命令行工具
 │  └─ core/
 │     ├─ charset.js             # BOM / XML 声明 / 响应头编码探测与解码
@@ -218,7 +219,7 @@ LRCService/
 │     ├─ search.js              # 优先源并发 + 千千末位兜底编排
 │     └─ providers/             # qianqian / netease / qq / kugou
 ├─ public/index.html            # Web 搜索与歌词预览页（无外部资源）
-├─ functions/api/[[path]].js    # Cloudflare Pages Functions 适配
+├─ functions/api/[[path]].js    # Cloudflare Pages Functions 适配（备用）
 ├─ api/search.js                # Vercel Functions 适配
 ├─ vercel.json / wrangler.toml  # 部署配置
 ├─ scripts/live-check.mjs       # 真实联网冒烟测试
@@ -227,7 +228,7 @@ LRCService/
 
 ## 测试与验证
 
-- `npm test`：**61 个测试全部通过**，覆盖编码探测（UTF-8 BOM / GB2312 声明 / UTF-16LE）、XML 解析、声明行过滤、制作信息/纯音乐占位识别、ID 前缀编解码与非法格式校验、相似度与文件名解析、各源响应解析、403 Cookie 重试、默认优先源不请求千千、优先源无结果/报错时才走千千兜底、`source=all` 千千排最后、各源按原始 ID 下载、HTTP 语义（`Accept` 不影响格式、`format=json`、CORS、`HEAD/OPTIONS/405`）、Node 服务静态页与 API、CLI 扫描/跳过/覆盖/原子写入/失败提示、Cloudflare 与 Vercel 适配层。
+- `npm test`：**62 个测试全部通过**，覆盖编码探测（UTF-8 BOM / GB2312 声明 / UTF-16LE）、XML 解析、声明行过滤、制作信息/纯音乐占位识别、ID 前缀编解码与非法格式校验、相似度与文件名解析、各源响应解析、403 Cookie 重试、默认优先源不请求千千、优先源无结果/报错时才走千千兜底、`source=all` 千千排最后、各源按原始 ID 下载、HTTP 语义（`Accept` 不影响格式、`format=json`、CORS、`HEAD/OPTIONS/405`）、Node 服务静态页与 API、CLI 扫描/跳过/覆盖/原子写入/失败提示、Cloudflare 与 Vercel 适配层。
 - `npm run live`：真实联网检查通过 —— 默认搜索 21 条（首条来自 QQ 音乐，`说好的幸福呢 / 周杰伦`），首条 LRC 下载含实际歌词；默认结果不含千千；`source=qianqian` 返回原接口 12 条且首条 `id=541335` 可下载；`source=all` 26 条中千千 5 条全部排在末尾；网易云/QQ/酷狗均可按原始 ID 取到有效 LRC。
 - 本地实测 `node src/cli.js <临时音乐目录> -r`：批量生成同名 `.lrc`，已存在歌词跳过，虚构歌名自动落到备用源，无残留 `.tmp` 文件。
 - 使用 headless Chrome 对 Web 搜索页做了首屏与搜索结果（含歌词预览）截图检查，布局与交互正常。
