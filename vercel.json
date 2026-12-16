@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/search/",
+      "destination": "/api/search"
+    }
+  ],
+  "functions": {
+    "api/search.js": {
+      "maxDuration": 30
+    }
+  }
+}

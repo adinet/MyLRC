@@ -1,0 +1,10 @@
+node_modules/
+.workbuddy/
+.wrangler/
+.vercel/
+.dev.vars
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+{
+  "name": "lrcservice",
+  "version": "1.0.0",
+  "description": "兼容 lyrics.qianqian.plus 接口的在线歌词搜索服务：多源匹配、XML/JSON API、Web 搜索页与批量 .lrc 下载工具",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "live": "node scripts/live-check.mjs",
+    "cli": "node src/cli.js"
+  },
+  "keywords": [
+    "lrc",
+    "lyrics",
+    "lyrics-search",
+    "car-media-player",
+    "cloudflare-pages",
+    "vercel"
+  ],
+  "license": "MIT"
+}
