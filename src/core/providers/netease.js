@@ -68,7 +68,7 @@ export function createNeteaseProvider(options = {}) {
     async fetchLyrics(rawId) {
       const id = String(rawId ?? '').trim();
       if (!/^\d+$/.test(id)) return null;
-      const url = `${NETEASE_LYRIC_URL}?id=${id}&lv=1&kv=1&tv=-1`;
+      const url = `${NETEASE_LYRIC_URL}?id=${id}&lv=-1&kv=-1&tv=-1`;
       try {
         return parseNeteaseLyric(await getJson(url));
       } catch (error) {
